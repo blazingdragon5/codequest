@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python + AI Learning Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #13161e;
+  --surface2: #1a1e28;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0f0;
+  --muted: #6b7280;
+  --muted2: #9ca3af;
+  --accent: #7c6dfa;
+  --accent2: #a78bfa;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --teal: #2dd4bf;
+  --p1: #a78bfa;
+  --p2: #34d399;
+  --p3: #fb923c;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: linear-gradient(rgba(124,109,250,0.03) 1px, transparent 1px),linear-gradient(90deg,rgba(124,109,250,0.03) 1px,transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+.app { position: relative; z-index: 1; }
+
+header {
+  padding: 1.25rem 2rem 0;
+  border-bottom: 1px solid var(--border);
+  background: rgba(13,15,20,0.96);
+  position: sticky; top: 0; z-index: 100;
+  backdrop-filter: blur(12px);
+}
+.header-inner {
+  max-width: 1100px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding-bottom: 1rem;
+}
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent), var(--teal));
+  border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px;
+}
+.logo-text { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+.logo-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.header-stats { display: flex; gap: 1.5rem; align-items: center; }
+.stat-pill { display: flex; flex-direction: column; align-items: center; }
+.stat-pill .num { font-family: 'DM Mono', monospace; font-size: 19px; font-weight: 500; color: var(--accent2); line-height: 1; }
+.stat-pill .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+.hdivider { width: 1px; height: 30px; background: var(--border); }
+.progress-track { height: 3px; background: var(--border); max-width: 1100px; margin: 0 auto; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--teal)); transition: width 0.5s ease; }
+
+.main {
+  max-width: 1100px; margin: 0 auto; padding: 2rem;
+  display: grid; grid-template-columns: 250px 1fr; gap: 1.5rem; align-items: start;
+}
+
+.sidebar { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 1rem; }
+.side-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.side-label { padding: 10px 14px; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; border-bottom: 1px solid var(--border); }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; transition: background 0.15s; border-bottom: 1px solid var(--border); }
+.nav-item:last-child { border-bottom: none; }
+.nav-item:hover { background: var(--surface2); }
+.nav-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.nav-label { font-size: 12px; font-weight: 500; flex: 1; }
+.nav-pct { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); }
+
+.badge-item { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--border); }
+.badge-item:last-child { border-bottom: none; }
+.badge-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; transition: all 0.3s; }
+.badge-icon.locked { background: var(--surface2); filter: grayscale(1); opacity: 0.35; }
+.badge-icon.unlocked { background: linear-gradient(135deg, var(--amber), #fb923c); }
+.badge-name { font-size: 12px; font-weight: 500; }
+.badge-cond { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+.checkin-tip { display: flex; align-items: flex-start; gap: 9px; padding: 8px 14px; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted2); line-height: 1.6; }
+.checkin-tip:last-child { border-bottom: none; }
+.tip-icon { font-size: 13px; margin-top: 1px; flex-shrink: 0; }
+
+/* PHASE */
+.phase-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 1.25rem; transition: border-color 0.2s; }
+.phase-card:last-child { margin-bottom: 0; }
+.phase-card:hover { border-color: var(--border2); }
+.phase-head { display: flex; align-items: center; gap: 12px; padding: 1rem 1.25rem; cursor: pointer; user-select: none; }
+.phase-num { font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; padding: 3px 9px; border-radius: 5px; text-transform: uppercase; flex-shrink: 0; }
+.phase-title-wrap { flex: 1; }
+.phase-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.phase-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.phase-prog { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.phase-pct { font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; }
+.phase-mini-bar { width: 72px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.phase-mini-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+.phase-chev { font-size: 11px; color: var(--muted); transition: transform 0.22s; flex-shrink: 0; }
+.phase-chev.open { transform: rotate(180deg); }
+.phase-body { display: none; border-top: 1px solid var(--border); }
+.phase-body.open { display: block; }
+
+/* WEEK */
+.week-block { border-bottom: 1px solid var(--border); }
+.week-block:last-of-type { border-bottom: none; }
+.week-head { display: flex; align-items: center; gap: 10px; padding: 0.8rem 1.25rem; cursor: pointer; user-select: none; transition: background 0.15s; }
+.week-head:hover { background: var(--surface2); }
+.week-tag { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); flex-shrink: 0; min-width: 52px; }
+.week-title { font-size: 13px; font-weight: 500; flex: 1; }
+.week-count { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); flex-shrink: 0; }
+.week-chev { font-size: 10px; color: var(--muted); transition: transform 0.2s; flex-shrink: 0; }
+.week-chev.open { transform: rotate(180deg); }
+.week-steps { display: none; padding: 0.25rem 1.25rem 1rem; }
+.week-steps.open { display: block; }
+
+/* STEP */
+.step {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.step:last-child { border-bottom: none; }
+.step.done { opacity: 0.45; }
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted);
+  flex-shrink: 0; margin-top: 1px; transition: all 0.2s;
+}
+.step.done .step-num { background: rgba(52,211,153,0.12); border-color: var(--green); color: var(--green); }
+.step-body { flex: 1; min-width: 0; }
+.step-action { font-size: 13px; font-weight: 500; line-height: 1.45; }
+.step.done .step-action { text-decoration: line-through; color: var(--muted); }
+.step-detail { font-size: 11px; color: var(--muted2); margin-top: 4px; line-height: 1.6; }
+.step-link {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-top: 7px; font-size: 11px; font-weight: 500;
+  padding: 3px 9px; border-radius: 5px; text-decoration: none; transition: opacity 0.15s;
+}
+.step-link:hover { opacity: 0.72; }
+.step-link.video { background: rgba(251,65,85,0.12); color: #fb6070; }
+.step-link.course { background: rgba(124,109,250,0.12); color: var(--accent2); }
+.step-link.docs { background: rgba(45,212,191,0.12); color: var(--teal); }
+.step-link.tool { background: rgba(251,191,36,0.12); color: var(--amber); }
+.step-link.practice { background: rgba(52,211,153,0.12); color: var(--green); }
+.step-check {
+  width: 18px; height: 18px; border-radius: 5px;
+  border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px; transition: all 0.2s; font-size: 11px;
+}
+.step.done .step-check { background: rgba(52,211,153,0.12); border-color: var(--green); color: var(--green); }
+
+/* MILESTONE */
+.milestone-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.85rem 1.25rem; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 8px;
+}
+.ms-list { display: flex; flex-direction: column; gap: 5px; }
+.ms-item { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted2); }
+.ms-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.badge-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 20px;
+  background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.25);
+  font-size: 11px; font-weight: 500; color: var(--amber); white-space: nowrap; transition: opacity 0.3s;
+}
+.badge-pill.locked { opacity: 0.3; }
+
+@media (max-width: 780px) { .main { grid-template-columns: 1fr; } .sidebar { position: static; } }
+@media (max-width: 480px) { .header-stats { display: none; } .main { padding: 1rem; } }
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🐍</div>
+      <div>
+        <div class="logo-text">CodeQuest</div>
+        <div class="logo-sub">Python + AI · 12-week plan</div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill"><span class="num" id="stat-steps">0</span><span class="lbl">Steps done</span></div>
+      <div class="hdivider"></div>
+      <div class="stat-pill"><span class="num" id="stat-pct">0%</span><span class="lbl">Complete</span></div>
+      <div class="hdivider"></div>
+      <div class="stat-pill"><span class="num" id="stat-badges">0</span><span class="lbl">Badges</span></div>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="main-bar" style="width:0%"></div></div>
+</header>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="side-card">
+      <div class="side-label">Phases</div>
+      <div class="nav-item" onclick="jumpTo('phase1')"><div class="nav-dot" style="background:var(--p1)"></div><span class="nav-label">Python power-up</span><span class="nav-pct" id="nav1-pct">0%</span></div>
+      <div class="nav-item" onclick="jumpTo('phase2')"><div class="nav-dot" style="background:var(--p2)"></div><span class="nav-label">Vision + game dev</span><span class="nav-pct" id="nav2-pct">0%</span></div>
+      <div class="nav-item" onclick="jumpTo('phase3')"><div class="nav-dot" style="background:var(--p3)"></div><span class="nav-label">AI layer + showcase</span><span class="nav-pct" id="nav3-pct">0%</span></div>
+    </div>
+    <div class="side-card">
+      <div class="side-label">Badges</div>
+      <div class="badge-item"><div class="badge-icon locked" id="b1-icon">🏅</div><div><div class="badge-name">Python Builder</div><div class="badge-cond">Finish Phase 1</div></div></div>
+      <div class="badge-item"><div class="badge-icon locked" id="b2-icon">🎮</div><div><div class="badge-name">Vision Wizard</div><div class="badge-cond">Finish Phase 2</div></div></div>
+      <div class="badge-item"><div class="badge-icon locked" id="b3-icon">🤖</div><div><div class="badge-name">AI Game Dev</div><div class="badge-cond">Finish Phase 3</div></div></div>
+    </div>
+    <div class="side-card">
+      <div class="side-label">Parent check-in tips</div>
+      <div class="checkin-tip"><span class="tip-icon">👀</span>Ask him to demo something — anything visual that runs</div>
+      <div class="checkin-tip"><span class="tip-icon">💬</span>"What was hardest this week?" catches blocks early</div>
+      <div class="checkin-tip"><span class="tip-icon">🎉</span>Celebrate every badge unlock — small wins matter</div>
+      <div class="checkin-tip"><span class="tip-icon">🚀</span>If ahead, add a creative twist rather than rushing forward</div>
+    </div>
+  </div>
+
+  <div id="phases-root"></div>
+</div>
+</div>
+
+<script>
+const DATA = [
+  {
+    id:'p1', label:'Phase 1', name:'Python power-up', sub:'Weeks 1–3 · ~3 hrs/week', colorRaw:'#a78bfa',
+    badge:'🏅 Python Builder',
+    milestones:['Working text game with score tracking','Comfortable with Jupyter Notebook and pip'],
+    weeks:[
+      { id:'w1', label:'Week 1', title:'Set up your environment',
+        steps:[
+          {id:'s01', action:'Download and install Anaconda', detail:'This gives you Python + Jupyter Notebook in one click. Go to the site and download the Windows installer.', link:{url:'https://www.anaconda.com/download', text:'Get Anaconda', type:'tool'}},
+          {id:'s02', action:'Download and install VS Code', detail:'This is where you will write all your code. It is free and the best editor for Python on Windows.', link:{url:'https://code.visualstudio.com/', text:'Get VS Code', type:'tool'}},
+          {id:'s03', action:'Install the Python extension inside VS Code', detail:'Open VS Code → click Extensions (left sidebar) → search "Python" → install the Microsoft one. No link needed — do it inside VS Code.', link:null},
+          {id:'s04', action:'Open Jupyter Notebook and run your first cell', detail:'Open Anaconda Navigator → launch Jupyter Notebook → create a new notebook → type print("Hello!") and press Shift+Enter.', link:null},
+          {id:'s05', action:'Watch: Python basics refresher (CS Dojo)', detail:'Even if you know some Python, this is a great warm-up. Focus on lists, dicts, and functions.', link:{url:'https://www.youtube.com/watch?v=Z1Yd7upQsXY', text:'Watch on YouTube', type:'video'}}
+        ]
+      },
+      { id:'w2', label:'Week 2', title:'Strengthen Python + learn libraries',
+        steps:[
+          {id:'s06', action:'Practice lists, dicts, and list comprehensions on HackerRank', detail:'Do at least 5 challenges in the Python section. Stick to Easy difficulty. The goal is fluency, not difficulty.', link:{url:'https://www.hackerrank.com/domains/python', text:'HackerRank Python', type:'practice'}},
+          {id:'s07', action:'Learn how pip works — install NumPy', detail:'Open a terminal in VS Code and run: pip install numpy. Then in a Jupyter cell try: import numpy as np and np.array([1,2,3]).', link:null},
+          {id:'s08', action:'Work through Codecademy Python 3 — intermediate modules', detail:'Skip beginner content. Go straight to the modules on Functions, Loops, and Dictionaries.', link:{url:'https://www.codecademy.com/learn/learn-python-3', text:'Codecademy Python 3', type:'course'}},
+          {id:'s09', action:'Build: a function that reads a .txt file and counts word frequency', detail:'Use open(), a for loop, and a dictionary. Print the top 5 most common words. This combines everything from the week into one mini-project.', link:null}
+        ]
+      },
+      { id:'w3', label:'Week 3', title:'Build your first project — number guessing game',
+        steps:[
+          {id:'s10', action:'Watch: Python classes explained in 10 minutes', detail:'You will need classes for this project. Watch this short video so the concept clicks before you start coding.', link:{url:'https://www.youtube.com/watch?v=apACNr7DC_s', text:'Watch on YouTube', type:'video'}},
+          {id:'s11', action:'Plan the game on paper first', detail:'Write down: what does the game do? What variables do you need? What does the loop look like? Spend 10 minutes sketching before opening VS Code.', link:null},
+          {id:'s12', action:'Build the core game loop', detail:'The computer picks a random number using random.randint(). The player guesses. The game says higher or lower. It ends when they get it right.', link:null},
+          {id:'s13', action:'Add score tracking using a class', detail:'Create a Game class with methods like start(), guess(n), and get_score(). Track the number of guesses and calculate a score.', link:null},
+          {id:'s14', action:'Save the high score to a .txt file', detail:'When the game ends, read the current high score from a file, compare it, and save if beaten. This teaches file I/O — a real Python skill.', link:null}
+        ]
+      }
+    ]
+  },
+  {
+    id:'p2', label:'Phase 2', name:'Computer vision + game dev', sub:'Weeks 4–8 · ~4 hrs/week', colorRaw:'#34d399',
+    badge:'🎮 Vision Wizard',
+    milestones:['Fully playable Pygame game (week 5)','Webcam detects hand gestures reliably (week 7)','Game controllable by hand gestures — MVP (week 8)'],
+    weeks:[
+      { id:'w4', label:'Week 4', title:'Learn Pygame basics',
+        steps:[
+          {id:'s15', action:'Install Pygame', detail:'In your VS Code terminal run: pip install pygame. Then run python -m pygame.examples.aliens to test it installed correctly.', link:null},
+          {id:'s16', action:'Watch Tech With Tim Pygame tutorial — episodes 1 to 3', detail:'These are the best beginner Pygame videos. Episodes 1–3 cover the game loop, drawing shapes, and movement.', link:{url:'https://www.youtube.com/@TechWithTim', text:'Tech With Tim — YouTube', type:'video'}},
+          {id:'s17', action:'Build a bouncing ball from scratch', detail:'Create a window, draw a circle, make it move and bounce off the walls. This teaches you pygame.display, pygame.draw.circle(), and velocity math.', link:null},
+          {id:'s18', action:'Add keyboard controls to move a square around the screen', detail:'Use pygame.key.get_pressed() to move a rectangle with arrow keys. This is the foundation for your game character later.', link:null}
+        ]
+      },
+      { id:'w5', label:'Week 5', title:'Build a complete playable game',
+        steps:[
+          {id:'s19', action:'Read the Pygame docs — Sprite and collision sections', detail:'Read how sprites and pygame.sprite.spritecollide() work. This is the key function for detecting when objects hit each other.', link:{url:'https://www.pygame.org/docs/', text:'Pygame Official Docs', type:'docs'}},
+          {id:'s20', action:'Design your game on paper first', detail:'Pick one: a dodger (avoid falling objects) or Pong. Draw the screen layout and list all the objects — player, enemies, score. Keep it simple.', link:null},
+          {id:'s21', action:'Build the game in this order: player, enemies, collision, score, game-over', detail:'Do not try to build everything at once. Get each piece working before adding the next. Player that moves → enemies that spawn → collision → score display → game over screen.', link:null},
+          {id:'s22', action:'Play-test and fix at least 3 bugs', detail:'Play your own game for 5 minutes. Write down what feels broken or unfair. Fix the top 3 issues. This is real game development.', link:null}
+        ]
+      },
+      { id:'w6', label:'Week 6', title:'Get started with OpenCV and your webcam',
+        steps:[
+          {id:'s23', action:'Install OpenCV', detail:'Run in your terminal: pip install opencv-python. Then run import cv2; print(cv2.__version__) to confirm it works.', link:null},
+          {id:'s24', action:'Watch the OpenCV Python crash course — first 1 hour', detail:'This freeCodeCamp video covers reading a webcam, drawing on frames, and color detection. Watch and follow along.', link:{url:'https://www.youtube.com/watch?v=01sAkU_NvOY', text:'OpenCV Crash Course', type:'video'}},
+          {id:'s25', action:'Write a script that opens your webcam and shows the live feed', detail:'Use cv2.VideoCapture(0) and a while loop with cv2.imshow(). Press Q to quit. This is your hello world for computer vision.', link:null},
+          {id:'s26', action:'Draw a rectangle and text label on the live video feed', detail:'Use cv2.rectangle() and cv2.putText() to draw a box in the corner with your name in it. Experiment with colors.', link:null},
+          {id:'s27', action:'Detect a specific color in the webcam frame', detail:'Convert to HSV color space using cv2.cvtColor, create a mask for one color like red or blue, then draw a bounding box where it appears.', link:null}
+        ]
+      },
+      { id:'w7', label:'Week 7', title:'Hand gesture detection with MediaPipe',
+        steps:[
+          {id:'s28', action:'Install MediaPipe', detail:'Run: pip install mediapipe. This is Google\'s pre-trained hand detection model — no AI training required from you yet.', link:null},
+          {id:'s29', action:'Read the MediaPipe Hands quickstart', detail:'Understand what landmarks are — the 21 points on a hand that MediaPipe tracks. Read the Python quickstart section.', link:{url:'https://developers.google.com/mediapipe/solutions/vision/hand_landmarker', text:'MediaPipe Hands Docs', type:'docs'}},
+          {id:'s30', action:'Watch Murtaza\'s MediaPipe hand tracking tutorial', detail:'The best video for getting MediaPipe working with a webcam fast. Follow along and get the code running.', link:{url:'https://www.youtube.com/@MurtazasWorkshop', text:'Murtaza\'s Workshop', type:'video'}},
+          {id:'s31', action:'Write a script that draws all 21 hand landmarks on your live webcam feed', detail:'Combine MediaPipe Hands with cv2. Draw a dot on each of the 21 landmark points. Wave your hand and watch the dots follow.', link:null},
+          {id:'s32', action:'Write an is_fist() function using landmark positions', detail:'A fist means fingertips (landmarks 8, 12, 16, 20) are close to the wrist (landmark 0). An open hand means they are far away. Use distance math.', link:null}
+        ]
+      },
+      { id:'w8', label:'Week 8', title:'Connect gestures to your game — MVP!',
+        steps:[
+          {id:'s33', action:'Plan your gesture controls on paper before coding', detail:'Decide: open hand = jump, fist = duck. Write down which landmarks you will check and what the threshold values are.', link:null},
+          {id:'s34', action:'Run MediaPipe and Pygame in the same Python script', detail:'Import both. Process the webcam frame first in your while loop, get the gesture result, then use it to update the game state.', link:null},
+          {id:'s35', action:'Make one gesture control one game action — test it 20 times', detail:'Get open-hand = jump working first. Do not move on until this works reliably at least 18 out of 20 attempts.', link:null},
+          {id:'s36', action:'Add the second gesture control', detail:'Add fist = duck (or your second action). Test both gestures together. Adjust the detection thresholds if it is flaky.', link:null},
+          {id:'s37', action:'Play your gesture-controlled game for 10 minutes and write improvement notes', detail:'List 5 things: what works great, what is annoying, what would make it more fun. Save these notes — you will use them in Phase 3.', link:null}
+        ]
+      }
+    ]
+  },
+  {
+    id:'p3', label:'Phase 3', name:'AI layer + showcase', sub:'Weeks 9–12 · ~5 hrs/week', colorRaw:'#fb923c',
+    badge:'🤖 AI Game Dev',
+    milestones:['Custom gesture classifier running in the game (week 10)','Project on GitHub with README and demo video (week 12)'],
+    weeks:[
+      { id:'w9', label:'Week 9', title:'Understand machine learning basics',
+        steps:[
+          {id:'s38', action:'Watch 3Blue1Brown Neural Networks — first 2 videos', detail:'The best visual explanation of how ML works. Watch "But what is a neural network?" and "Gradient descent" — about 30 minutes total.', link:{url:'https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi', text:'3Blue1Brown — Neural Nets', type:'video'}},
+          {id:'s39', action:'Try Google Teachable Machine — train a gesture model with no code', detail:'Choose Image Project, record yourself doing 2 poses, and train the model. This shows you what training data and classes mean before writing any code.', link:{url:'https://teachablemachine.withgoogle.com/', text:'Teachable Machine', type:'tool'}},
+          {id:'s40', action:'Read scikit-learn Getting Started guide', detail:'Read the intro and the "introduction to machine learning with scikit-learn" page. Focus on: what is a classifier, what is fit(), what is predict().', link:{url:'https://scikit-learn.org/stable/getting_started.html', text:'scikit-learn Docs', type:'docs'}},
+          {id:'s41', action:'Train your first classifier — recognize hand-written digits', detail:'Use scikit-learn\'s built-in digits dataset. Load it, split 80/20 train/test, fit a model, print accuracy. This is about 10 lines of code.', link:{url:'https://scikit-learn.org/stable/auto_examples/classification/plot_digits_classification.html', text:'Digits example', type:'docs'}}
+        ]
+      },
+      { id:'w10', label:'Week 10', title:'Train your own gesture classifier',
+        steps:[
+          {id:'s42', action:'Collect your own gesture training data using MediaPipe', detail:'Write a script that uses your week 7 MediaPipe code. For each gesture (open, fist, point), record 100 frames of landmark coordinates to a CSV file.', link:null},
+          {id:'s43', action:'Load and label your dataset', detail:'Each CSV row should be: [21 x-coordinates, 21 y-coordinates, label]. Load it into two lists: X for features and y for labels.', link:null},
+          {id:'s44', action:'Train a scikit-learn classifier on your gesture data', detail:'Use RandomForestClassifier. Split your data 80/20. Fit the model. Print accuracy. Aim for above 90% before moving on.', link:{url:'https://www.youtube.com/watch?v=rfscVS0vtbw', text:'freeCodeCamp scikit-learn', type:'video'}},
+          {id:'s45', action:'Replace hand-coded gesture logic in your game with the trained model', detail:'Instead of manually checking landmark distances, call model.predict([landmarks]) every frame. The model now decides the gesture.', link:null},
+          {id:'s46', action:'Tune until reliable — retrain with more data if needed', detail:'If it is wrong often, collect 200+ samples per gesture and retrain. Focus on the gesture it confuses most and add more examples for that one.', link:null}
+        ]
+      },
+      { id:'w11', label:'Week 11', title:'Level up the game',
+        steps:[
+          {id:'s47', action:'Add levels that increase difficulty over time', detail:'Every 10 seconds or 10 points, increase enemy speed or spawn rate. Use a level variable and multiply speeds by it.', link:null},
+          {id:'s48', action:'Add sound effects using pygame.mixer', detail:'Use pygame.mixer.Sound() to load .wav files. Add a jump sound, a hit sound, and a game-over sound. Download free sounds from freesound.org.', link:{url:'https://freesound.org/', text:'freesound.org', type:'tool'}},
+          {id:'s49', action:'Add a persistent high score saved to a file', detail:'You already know how to read and write files from Week 3. Load the high score at start, compare at game-over, save if beaten.', link:null},
+          {id:'s50', action:'Add a proper start screen and game-over screen', detail:'Before the game loop, show a screen with controls. After the player dies, show score and high score. Any key restarts.', link:null},
+          {id:'s51', action:'Get someone else to play-test it for 10 minutes', detail:'Watch them play without explaining anything. Note every moment they get confused or frustrated. Fix the top 3 problems.', link:null}
+        ]
+      },
+      { id:'w12', label:'Week 12', title:'Publish your showcase project',
+        steps:[
+          {id:'s52', action:'Create a free GitHub account', detail:'Go to github.com and sign up. GitHub is where developers share their code. This becomes your public portfolio.', link:{url:'https://github.com/', text:'Create GitHub account', type:'tool'}},
+          {id:'s53', action:'Watch a 10-minute Git basics tutorial', detail:'Learn just 5 commands: git init, git add, git commit, git push, git status. That is all you need.', link:{url:'https://www.youtube.com/watch?v=USjZcfj8yxE', text:'Git in 15 mins', type:'video'}},
+          {id:'s54', action:'Push your project to a new public GitHub repository', detail:'Create a new repo called gesture-game. Upload all your .py files. Make sure the project runs from a clean folder before uploading.', link:null},
+          {id:'s55', action:'Write a README.md file for your repo', detail:'Include: (1) what the game is, (2) install instructions — pip install pygame opencv-python mediapipe scikit-learn, (3) how to run, (4) what gestures do what, (5) a screenshot.', link:null},
+          {id:'s56', action:'Record a 60-second demo video', detail:'Use Windows Game Bar (Win + G) to record your screen. Show the webcam feed and the game side by side. Wave, jump, dodge. Keep it under 60 seconds.', link:null},
+          {id:'s57', action:'Share your GitHub link — you are done!', detail:'Share the link with family and friends. You have built a gesture-controlled AI game from scratch in 12 weeks. That is genuinely impressive.', link:null}
+        ]
+      }
+    ]
+  }
+];
+
+const ALL_IDS = DATA.flatMap(p => p.weeks.flatMap(w => w.steps.map(s => s.id)));
+const TOTAL = ALL_IDS.length;
+let done = new Set(JSON.parse(localStorage.getItem('cq3_done') || '[]'));
+
+function save() { localStorage.setItem('cq3_done', JSON.stringify([...done])); }
+
+function toggleStep(sid) {
+  done.has(sid) ? done.delete(sid) : done.add(sid);
+  save(); renderState();
+}
+
+function toggleWeek(wid) {
+  const b = document.getElementById('wb-'+wid);
+  const c = document.getElementById('wc-'+wid);
+  const open = b.classList.contains('open');
+  b.classList.toggle('open', !open);
+  c.classList.toggle('open', !open);
+}
+
+function togglePhase(pid) {
+  const b = document.getElementById('pb-'+pid);
+  const c = document.getElementById('pc-'+pid);
+  const open = b.classList.contains('open');
+  b.classList.toggle('open', !open);
+  c.classList.toggle('open', !open);
+}
+
+function jumpTo(id) { document.getElementById(id).scrollIntoView({behavior:'smooth', block:'start'}); }
+
+function buildHTML() {
+  document.getElementById('phases-root').innerHTML = DATA.map((phase, pi) => `
+    <div class="phase-card" id="phase${pi+1}">
+      <div class="phase-head" onclick="togglePhase('${phase.id}')">
+        <span class="phase-num" style="background:${phase.colorRaw}22;color:${phase.colorRaw};">${phase.label}</span>
+        <div class="phase-title-wrap">
+          <div class="phase-name">${phase.name}</div>
+          <div class="phase-sub">${phase.sub}</div>
+        </div>
+        <div class="phase-prog">
+          <span class="phase-pct" style="color:${phase.colorRaw};" id="pp-${phase.id}">0%</span>
+          <div class="phase-mini-bar"><div class="phase-mini-fill" id="pmb-${phase.id}" style="width:0%;background:${phase.colorRaw};"></div></div>
+        </div>
+        <span class="phase-chev ${pi===0?'open':''}" id="pc-${phase.id}">▾</span>
+      </div>
+      <div class="phase-body ${pi===0?'open':''}" id="pb-${phase.id}">
+        ${phase.weeks.map((week, wi) => `
+          <div class="week-block">
+            <div class="week-head" onclick="toggleWeek('${week.id}')">
+              <span class="week-tag">${week.label}</span>
+              <span class="week-title">${week.title}</span>
+              <span class="week-count" id="wc-count-${week.id}">0/${week.steps.length}</span>
+              <span class="week-chev ${wi===0&&pi===0?'open':''}" id="wc-${week.id}">▾</span>
+            </div>
+            <div class="week-steps ${wi===0&&pi===0?'open':''}" id="wb-${week.id}">
+              ${week.steps.map((step, si) => `
+                <div class="step" id="step-${step.id}" onclick="toggleStep('${step.id}')">
+                  <div class="step-num" id="snum-${step.id}">${si+1}</div>
+                  <div class="step-body">
+                    <div class="step-action">${step.action}</div>
+                    <div class="step-detail">${step.detail}</div>
+                    ${step.link ? `<a class="step-link ${step.link.type}" href="${step.link.url}" target="_blank" onclick="event.stopPropagation()">↗ ${step.link.text}</a>` : ''}
+                  </div>
+                  <div class="step-check" id="sc-${step.id}"></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+        <div class="milestone-row">
+          <div class="ms-list">
+            ${phase.milestones.map(m => `<div class="ms-item"><div class="ms-dot" style="background:${phase.colorRaw};"></div>${m}</div>`).join('')}
+          </div>
+          <div class="badge-pill locked" id="bp-${phase.id}">${phase.badge}</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderState() {
+  const totalDone = done.size;
+  const pct = Math.round(totalDone / TOTAL * 100);
+  document.getElementById('main-bar').style.width = pct + '%';
+  document.getElementById('stat-steps').textContent = totalDone;
+  document.getElementById('stat-pct').textContent = pct + '%';
+
+  let badges = 0;
+  DATA.forEach((phase, pi) => {
+    const ids = phase.weeks.flatMap(w => w.steps.map(s => s.id));
+    const pd = ids.filter(id => done.has(id)).length;
+    const pp = Math.round(pd / ids.length * 100);
+    document.getElementById('pp-'+phase.id).textContent = pp + '%';
+    document.getElementById('pmb-'+phase.id).style.width = pp + '%';
+    document.getElementById('nav'+(pi+1)+'-pct').textContent = pp + '%';
+    const complete = pd === ids.length;
+    document.getElementById('b'+(pi+1)+'-icon').className = 'badge-icon ' + (complete ? 'unlocked' : 'locked');
+    document.getElementById('bp-'+phase.id).classList.toggle('locked', !complete);
+    if (complete) badges++;
+
+    phase.weeks.forEach(week => {
+      const wd = week.steps.filter(s => done.has(s.id)).length;
+      document.getElementById('wc-count-'+week.id).textContent = wd + '/' + week.steps.length;
+      week.steps.forEach(step => {
+        const el = document.getElementById('step-'+step.id);
+        const sc = document.getElementById('sc-'+step.id);
+        if (!el) return;
+        el.classList.toggle('done', done.has(step.id));
+        sc.textContent = done.has(step.id) ? '✓' : '';
+      });
+    });
+  });
+  document.getElementById('stat-badges').textContent = badges;
+}
+
+buildHTML();
+renderState();
+</script>
+</body>
+</html>
